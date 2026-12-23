@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2027 성경트래커" />
+  <meta name="theme-color" content="#2d5a3d" />
+  <title>2027 성경 읽기 트래커 (큰 글씨)</title>
+  <style>
+    :root {
+      --cover: #e6dfce;
+      --cover-deep: #d3cab4;
+      --paper: #fcf9f2;
+      --paper-dot: #d6cfc2;
+      --ink: #24211b;
+      --ink-soft: #5f594e;
+      --line: #3d3930;
+      --line-soft: #c5bdb0;
+      --invalid-bg: #ebe6da;
+      --invalid-slash: #cbc3b4;
+      --sheet-bg: #fffdf8;
+      --accent: #2d5a3d;
+      --accent-ink: #ffffff;
+      --shadow: rgba(40, 36, 28, 0.14);
+      --backdrop: rgba(24, 24, 20, 0.48);
+      --ribbon: #8f3b3b;
+
+      /* 5-step chapter count green gradient */
+      --ch-1: #e4f2e6;
+      --ch-2: #bde0c2;
+      --ch-3: #7fbd8e;
+      --ch-4: #3e8355;
+      --ch-5: #1f4f32;
+
+      /* Concentric emblem colors */
+      --sym-med: #1d3557;
+      --sym-qt: #facc15;
+      --sym-qt-solo: #d97706;
+      --sym-copy-light: #5c4328;
+      --sym-copy-dark: #fef3c7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --cover: #1b1f1a;
+        --cover-deep: #141813;
+        --paper: #252a24;
+        --paper-dot: #3a4238;
+        --ink: #f1ece2;
+        --ink-soft: #b8b1a5;
+        --line: #8d8a80;
+        --line-soft: #434b41;
+        --invalid-bg: #1c201b;
+        --invalid-slash: #353c34;
+        --sheet-bg: #2c322b;
+        --accent: #78b48b;
+        --accent-ink: #111813;
+        --shadow: rgba(0, 0, 0, 0.42);
+        --backdrop: rgba(0, 0, 0, 0.66);
+        --ribbon: #b55a5a;
+
+        --ch-1: #2f4635;
+        --ch-2: #3d6347;
+        --ch-3: #4f855e;
+        --ch-4: #6ba87c;
+        --ch-5: #9fd1ad;
+
+        --sym-med: #1d3557;
+        --sym-qt: #fde047;
+        --sym-qt-solo: #facc15;
+        --sym-copy-light: #fde68a;
+        --sym-copy-dark: #102016;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--cover);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 12px 10px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    .journal-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    @media (min-width: 900px) {
+      body {
+        padding: 24px 20px 44px;
+      }
+      .journal-shell {
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.7fr);
+        align-items: start;
+        gap: 20px;
+      }
+    }
+
+    .sheet {
+      position: relative;
+      background-color: var(--paper);
+      background-image: radial-gradient(var(--paper-dot) 1.05px, transparent 1.05px);
+      background-size: 16px 16px;
+      border-radius: 18px;
+      padding: 20px 14px 18px;
+      box-shadow: 0 6px 22px var(--shadow);
+      border: 1px solid var(--cover-deep);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .ribbon {
+      position: absolute;
+      top: 0;
+      right: 22px;
+      width: 20px;
+      height: 32px;
+      background: var(--ribbon);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      pointer-events: none;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-right: 30px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 27px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .title-sub {
+      margin: 5px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .year-pill {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent);
+      background: rgba(45, 90, 61, 0.09);
+      padding: 3px 12px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .year-pill {
+        background: rgba(120, 180, 139, 0.16);
+      }
+    }
+
+    /* Mode bar */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    .mode-status {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mode-clear {
+      appearance: none;
+      border: 1.5px solid var(--line-soft);
+      background: var(--sheet-bg);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-clear:active {
+      transform: scale(0.96);
+    }
+
+    /* Grid wrapper - scaled comfortably for older eyes & fingers */
+    .grid-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: 28px repeat(12, minmax(27px, 1fr));
+      gap: 2.5px;
+      min-width: 380px;
+    }
+
+    .grid-corner,
+    .month-hdr {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 3px 0 5px;
+      user-select: none;
+    }
+
+    .day-lbl {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      user-select: none;
+      height: 29px;
+    }
+
+    .day-cell {
+      position: relative;
+      appearance: none;
+      border: 1.2px solid var(--line-soft);
+      border-radius: 5px;
+      background: transparent;
+      height: 29px;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease;
+    }
+
+    .day-cell:active {
+      transform: scale(0.88);
+    }
+
+    .day-cell.invalid {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--invalid-bg),
+        var(--invalid-bg) 3px,
+        var(--invalid-slash) 3px,
+        var(--invalid-slash) 4.2px
+      );
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .day-cell.today {
+      outline: 2.5px solid var(--ribbon);
+      outline-offset: -1px;
+      z-index: 2;
+    }
+
+    /* Chapter fill colors */
+    .day-cell[data-ch="1"] { background: var(--ch-1); border-color: rgba(45,90,61,0.26); }
+    .day-cell[data-ch="2"] { background: var(--ch-2); border-color: rgba(45,90,61,0.32); }
+    .day-cell[data-ch="3-4"] { background: var(--ch-3); border-color: rgba(45,90,61,0.4); }
+    .day-cell[data-ch="5+"] { background: var(--ch-4); border-color: rgba(20,50,30,0.45); }
+    .day-cell[data-ch="10+"] { background: var(--ch-5); border-color: rgba(15,40,24,0.5); }
+
+    /* Concentric emblem overlay (guaranteed 1:1 perfect circle) */
+    .cell-emblem {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: block;
+    }
+
+    .cell-emblem .ring-copy {
+      fill: none;
+      stroke: var(--sym-copy-light);
+      stroke-width: 1.9;
+    }
+    .day-cell[data-ch="5+"] .cell-emblem .ring-copy,
+    .day-cell[data-ch="10+"] .cell-emblem .ring-copy {
+      stroke: var(--sym-copy-dark);
+    }
+
+    .cell-emblem .dot-med {
+      fill: var(--sym-med);
+    }
+
+    .cell-emblem .star-praise {
+      fill: var(--sym-qt-solo);
+    }
+    .day-cell[data-ch="5+"] .cell-emblem .star-praise,
+    .day-cell[data-ch="10+"] .cell-emblem .star-praise {
+      fill: var(--sym-qt);
+    }
+
+    .cell-emblem.has-med .star-praise {
+      fill: #fde047;
+    }
+
+    .tracker-grid.filtering .day-cell:not(.invalid):not(.match) {
+      opacity: 0.2;
+    }
+
+    .scroll-hint {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      text-align: right;
+    }
+
+    @media (min-width: 440px) {
+      .scroll-hint {
+        display: none;
+      }
+    }
+
+    /* Legend & quick stamp chips (bigger tap targets) */
+    .legend-block {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .legend-group-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      margin-bottom: 7px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1.5px solid var(--line-soft);
+      background: var(--sheet-bg);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .legend-chip:active {
+      transform: scale(0.95);
+    }
+
+    .legend-chip.active {
+      border-color: var(--accent);
+      background: rgba(45, 90, 61, 0.11);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .legend-chip.active {
+        background: rgba(120, 180, 139, 0.2);
+      }
+    }
+
+    .swatch {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    .sym-svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* Side stats panel */
+    .panel {
+      background: var(--paper);
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: 0 6px 22px var(--shadow);
+      border: 1px solid var(--cover-deep);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-box {
+      background: var(--sheet-bg);
+      border: 1.5px solid var(--line-soft);
+      border-radius: 13px;
+      padding: 12px 12px;
+    }
+
+    .kpi-val {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .kpi-lbl {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-top: 3px;
+    }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .stat-row {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: var(--sheet-bg);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: grid;
+      grid-template-columns: 84px 1fr 38px;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .stat-row.active {
+      border-color: var(--accent);
+    }
+
+    .stat-bar-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(120, 120, 110, 0.14);
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .stat-count {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+    }
+
+    .memo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .memo-item {
+      background: var(--sheet-bg);
+      border: 1.5px solid var(--line-soft);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .memo-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .memo-tags {
+      color: var(--accent);
+      font-size: 13px;
+    }
+
+    .memo-body {
+      color: var(--ink-soft);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .empty-msg {
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Bottom sheet modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--sheet-bg);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .modal {
+        border-radius: 20px;
+        padding: 22px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-date {
+      font-size: 23px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .close-btn {
+      appearance: none;
+      border: 1.5px solid var(--line-soft);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .modal-section-lbl {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+    }
+
+    .modal-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .modal-chip {
+      appearance: none;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-soft);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 15.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .modal-chip.selected {
+      border-color: var(--accent);
+      background: rgba(45, 90, 61, 0.13);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .note-input {
+      width: 100%;
+      border: 1.5px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      background: var(--paper);
+      resize: vertical;
+      min-height: 66px;
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+    }
+
+    .btn-ghost,
+    .btn-primary {
+      appearance: none;
+      min-height: 50px;
+      border-radius: 13px;
+      font-size: 16.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      border: 1.5px solid var(--line-soft);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="journal-shell">
+    <main class="sheet">
+      <div class="ribbon" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="title-wrap">
+          <h1>성경 읽기 트래커</h1>
+          <p class="title-sub">색으로 장수, 동심원 기호로 필사·묵상·찬양을 함께 체크해요</p>
+        </div>
+        <div class="year-pill">2027</div>
+      </div>
+
+      <div class="mode-bar">
+        <span class="mode-status" id="modeStatus">날짜를 누르면 상세 기록·메모를 열어요</span>
+        <button type="button" class="mode-clear" id="modeClearBtn" hidden>선택 해제</button>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="tracker-grid" id="trackerGrid" role="grid" aria-label="2027년 성경 읽기 1년 트래커"></div>
+      </div>
+      <p class="scroll-hint">← 좌우로 살짝 밀면 12월까지 크게 보실 수 있어요 →</p>
+
+      <div class="legend-block">
+        <div>
+          <div class="legend-group-title">읽은 장수 (누르면 빠른 칠하기 모드)</div>
+          <div class="chip-row" id="chapterChips"></div>
+        </div>
+        <div>
+          <div class="legend-group-title">함께 한 것 (누르면 날짜에 기호 켜기/끄기)</div>
+          <div class="chip-row" id="activityChips"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel">
+      <h2>2027 기록 요약</h2>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-val" id="kpiDays">0일</div>
+          <div class="kpi-lbl">말씀과 함께한 날</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val" id="kpiActivities">0회</div>
+          <div class="kpi-lbl">찬양·묵상·필사 합계</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">장수별 기록 (눌러서 날짜 강조)</div>
+        <div class="stat-list" id="chapterStats"></div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">찬양 · 묵상 · 필사 (눌러서 날짜 강조)</div>
+        <div class="stat-list" id="activityStats"></div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">최근 말씀 메모</div>
+        <div class="memo-list" id="memoList">
+          <p class="empty-msg">날짜를 눌러 읽은 본문이나 짧은 메모를 남겨 보세요. 기록은 이 휴대폰 안에만 따로 저장돼요.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalDate">
+      <div class="modal-head">
+        <h3 class="modal-date" id="modalDate">1월 1일</h3>
+        <button type="button" class="close-btn" id="modalCloseBtn" aria-label="닫기">×</button>
+      </div>
+
+      <div>
+        <div class="modal-section-lbl">읽은 장수</div>
+        <div class="modal-chips" id="modalChapterChips"></div>
+      </div>
+
+      <div>
+        <div class="modal-section-lbl">함께 한 것 (중복 선택 가능)</div>
+        <div class="modal-chips" id="modalActivityChips"></div>
+      </div>
+
+      <div>
+        <label class="modal-section-lbl" for="modalNoteInput" style="display:block;">읽은 본문 / 한 줄 메모</label>
+        <textarea class="note-input" id="modalNoteInput" placeholder="예: 예레미야 12~16장, 오늘 와닿은 구절"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="modalClearDayBtn">이 날 지우기</button>
+        <button type="button" class="btn-primary" id="modalSaveBtn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const YEAR = 2027;
+      const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+      const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+      const CHAPTERS = [
+        { id: "1", label: "1장", css: "var(--ch-1)" },
+        { id: "2", label: "2장", css: "var(--ch-2)" },
+        { id: "3-4", label: "3~4장", css: "var(--ch-3)" },
+        { id: "5+", label: "5장 이상", css: "var(--ch-4)" },
+        { id: "10+", label: "10장 이상", css: "var(--ch-5)" }
+      ];
+
+      const ACTIVITIES = [
+        { id: "praise", label: "찬양", sym: "★" },
+        { id: "med", label: "묵상", sym: "●" },
+        { id: "copy", label: "필사", sym: "○" }
+      ];
+
+      const gridEl = document.getElementById("trackerGrid");
+      const chapterChipsEl = document.getElementById("chapterChips");
+      const activityChipsEl = document.getElementById("activityChips");
+      const chapterStatsEl = document.getElementById("chapterStats");
+      const activityStatsEl = document.getElementById("activityStats");
+      const memoListEl = document.getElementById("memoList");
+      const kpiDaysEl = document.getElementById("kpiDays");
+      const kpiActivitiesEl = document.getElementById("kpiActivities");
+      const modeStatusEl = document.getElementById("modeStatus");
+      const modeClearBtn = document.getElementById("modeClearBtn");
+
+      const backdrop = document.getElementById("modalBackdrop");
+      const modalDateEl = document.getElementById("modalDate");
+      const modalChapterChipsEl = document.getElementById("modalChapterChips");
+      const modalActivityChipsEl = document.getElementById("modalActivityChips");
+      const modalNoteInput = document.getElementById("modalNoteInput");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+      const modalClearDayBtn = document.getElementById("modalClearDayBtn");
+      const modalSaveBtn = document.getElementById("modalSaveBtn");
+
+      let paintMode = null;
+      let filterKey = null;
+      let activeDate = null;
+      let draftCh = "";
+      let draftActs = { praise: false, med: false, copy: false };
+
+      function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+      function dateKey(m, d) { return YEAR + "-" + pad2(m + 1) + "-" + pad2(d); }
+      function formatKoDate(dk) {
+        const parts = dk.split("-");
+        return parseInt(parts[1], 10) + "월 " + parseInt(parts[2], 10) + "일";
+      }
+      function getTodayKey() {
+        const now = new Date();
+        if (now.getFullYear() !== YEAR) return null;
+        return dateKey(now.getMonth(), now.getDate());
+      }
+
+      function getDayData(dk) {
+        return {
+          ch: localStorage.getItem("ch:" + dk) || "",
+          praise: localStorage.getItem("praise:" + dk) === "1",
+          med: localStorage.getItem("med:" + dk) === "1",
+          copy: localStorage.getItem("copy:" + dk) === "1",
+          note: localStorage.getItem("note:" + dk) || ""
+        };
+      }
+
+      function setStorage(key, val) {
+        if (val) localStorage.setItem(key, val);
+        else localStorage.removeItem(key);
+      }
+
+      function makeLegendIcon(id) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", "sym-svg");
+        svg.setAttribute("aria-hidden", "true");
+
+        if (id === "copy") {
+          const ring = document.createElementNS(ns, "circle");
+          ring.setAttribute("cx", "12");
+          ring.setAttribute("cy", "12");
+          ring.setAttribute("r", "9.6");
+          ring.setAttribute("fill", "none");
+          ring.setAttribute("stroke", "var(--sym-copy-light)");
+          ring.setAttribute("stroke-width", "2.1");
+          svg.appendChild(ring);
+        } else if (id === "med") {
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", "12");
+          dot.setAttribute("cy", "12");
+          dot.setAttribute("r", "7.3");
+          dot.setAttribute("fill", "var(--sym-med)");
+          svg.appendChild(dot);
+        } else if (id === "praise") {
+          const star = document.createElementNS(ns, "polygon");
+          star.setAttribute(
+            "points",
+            "12,5 14,9.6 19,10.2 15.3,13.5 16.3,18.5 12,15.9 7.7,18.5 8.7,13.5 5,10.2 10,9.6"
+          );
+          star.setAttribute("fill", "var(--sym-qt-solo)");
+          svg.appendChild(star);
+        }
+        return svg;
+      }
+
+      function updateModeUI() {
+        if (paintMode) {
+          const item =
+            paintMode.type === "ch"
+              ? CHAPTERS.find((c) => c.id === paintMode.id)
+              : ACTIVITIES.find((a) => a.id === paintMode.id);
+          modeStatusEl.textContent =
+            paintMode.type === "ch"
+              ? "빠른 칠하기: " + item.label + " (날짜를 눌러 칠해요)"
+              : "빠른 표시: " + item.label + " (" + item.sym + " 켜기/끄기)";
+          modeClearBtn.hidden = false;
+        } else {
+          modeStatusEl.textContent = "날짜를 누르면 상세 기록·메모를 열어요";
+          modeClearBtn.hidden = true;
+        }
+
+        document.querySelectorAll(".legend-chip").forEach((btn) => {
+          const isActive =
+            paintMode &&
+            btn.dataset.type === paintMode.type &&
+            btn.dataset.id === paintMode.id;
+          btn.classList.toggle("active", Boolean(isActive));
+        });
+      }
+
+      function togglePaintMode(type, id) {
+        if (paintMode && paintMode.type === type && paintMode.id === id) {
+          paintMode = null;
+        } else {
+          paintMode = { type, id };
+        }
+        updateModeUI();
+      }
+
+      modeClearBtn.addEventListener("click", () => {
+        paintMode = null;
+        updateModeUI();
+      });
+
+      function renderLegend() {
+        chapterChipsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "legend-chip";
+          btn.dataset.type = "ch";
+          btn.dataset.id = ch.id;
+
+          const sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.background = ch.css;
+
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+
+          btn.appendChild(sw);
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => togglePaintMode("ch", ch.id));
+          chapterChipsEl.appendChild(btn);
+        });
+
+        activityChipsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "legend-chip";
+          btn.dataset.type = "act";
+          btn.dataset.id = act.id;
+
+          btn.appendChild(makeLegendIcon(act.id));
+
+          const lbl = document.createElement("span");
+          lbl.textContent = act.label;
+
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => togglePaintMode("act", act.id));
+          activityChipsEl.appendChild(btn);
+        });
+      }
+
+      function applyCellVisual(btn, data) {
+        if (data.ch) btn.dataset.ch = data.ch;
+        else delete btn.dataset.ch;
+
+        const oldEmblem = btn.querySelector(".cell-emblem");
+        if (oldEmblem) oldEmblem.remove();
+
+        if (data.copy || data.med || data.praise) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("class", "cell-emblem" + (data.med ? " has-med" : ""));
+          svg.setAttribute("aria-hidden", "true");
+
+          if (data.copy) {
+            const ring = document.createElementNS(ns, "circle");
+            ring.setAttribute("cx", "12");
+            ring.setAttribute("cy", "12");
+            ring.setAttribute("r", "10.2");
+            ring.setAttribute("class", "ring-copy");
+            svg.appendChild(ring);
+          }
+
+          if (data.med) {
+            const dot = document.createElementNS(ns, "circle");
+            dot.setAttribute("cx", "12");
+            dot.setAttribute("cy", "12");
+            dot.setAttribute("r", "7.3");
+            dot.setAttribute("class", "dot-med");
+            svg.appendChild(dot);
+          }
+
+          if (data.praise) {
+            const star = document.createElementNS(ns, "polygon");
+            star.setAttribute(
+              "points",
+              "12,6.4 13.7,9.8 17.4,10.3 14.7,12.9 15.3,16.6 12,14.8 8.7,16.6 9.3,12.9 6.6,10.3 10.3,9.8"
+            );
+            star.setAttribute("class", "star-praise");
+            svg.appendChild(star);
+          }
+
+          btn.appendChild(svg);
+        }
+
+        const match =
+          !filterKey ||
+          (filterKey.type === "ch" && data.ch === filterKey.id) ||
+          (filterKey.type === "act" && data[filterKey.id]);
+        btn.classList.toggle("match", match);
+      }
+
+      function renderGrid() {
+        gridEl.textContent = "";
+        gridEl.classList.toggle("filtering", Boolean(filterKey));
+        const todayKey = getTodayKey();
+
+        const corner = document.createElement("div");
+        corner.className = "grid-corner";
+        gridEl.appendChild(corner);
+
+        MONTHS.forEach((m) => {
+          const hdr = document.createElement("div");
+          hdr.className = "month-hdr";
+          hdr.textContent = m;
+          gridEl.appendChild(hdr);
+        });
+
+        for (let d = 1; d <= 31; d++) {
+          const dayLbl = document.createElement("div");
+          dayLbl.className = "day-lbl";
+          dayLbl.textContent = d;
+          gridEl.appendChild(dayLbl);
+
+          for (let m = 0; m < 12; m++) {
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "day-cell";
+
+            if (d > MONTH_DAYS[m]) {
+              cell.classList.add("invalid");
+              cell.disabled = true;
+              cell.setAttribute("aria-hidden", "true");
+            } else {
+              const dk = dateKey(m, d);
+              cell.dataset.dk = dk;
+              if (dk === todayKey) cell.classList.add("today");
+              applyCellVisual(cell, getDayData(dk));
+              cell.addEventListener("click", () => handleCellTap(dk, cell));
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+      }
+
+      function handleCellTap(dk, cellEl) {
+        if (paintMode) {
+          const data = getDayData(dk);
+          if (paintMode.type === "ch") {
+            setStorage("ch:" + dk, data.ch === paintMode.id ? "" : paintMode.id);
+          } else {
+            setStorage(paintMode.id + ":" + dk, data[paintMode.id] ? "" : "1");
+          }
+          applyCellVisual(cellEl, getDayData(dk));
+          renderStats();
+          return;
+        }
+        openModal(dk);
+      }
+
+      function refreshAllCells() {
+        gridEl.classList.toggle("filtering", Boolean(filterKey));
+        document.querySelectorAll(".day-cell[data-dk]").forEach((cell) => {
+          applyCellVisual(cell, getDayData(cell.dataset.dk));
+        });
+      }
+
+      function renderStats() {
+        let totalDays = 0;
+        let totalActs = 0;
+        const chCounts = {};
+        CHAPTERS.forEach((c) => (chCounts[c.id] = 0));
+        const actCounts = { praise: 0, med: 0, copy: 0 };
+        const memos = [];
+
+        for (let m = 0; m < 12; m++) {
+          for (let d = 1; d <= MONTH_DAYS[m]; d++) {
+            const dk = dateKey(m, d);
+            const data = getDayData(dk);
+            if (data.ch || data.praise || data.med || data.copy) totalDays++;
+            if (data.ch && chCounts[data.ch] !== undefined) chCounts[data.ch]++;
+            if (data.praise) { actCounts.praise++; totalActs++; }
+            if (data.med) { actCounts.med++; totalActs++; }
+            if (data.copy) { actCounts.copy++; totalActs++; }
+            if (data.note) memos.push({ dk, data });
+          }
+        }
+
+        kpiDaysEl.textContent = totalDays + "일";
+        kpiActivitiesEl.textContent = totalActs + "회";
+
+        const maxCh = Math.max(1, ...Object.values(chCounts));
+        chapterStatsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "stat-row";
+          if (filterKey && filterKey.type === "ch" && filterKey.id === ch.id) row.classList.add("active");
+
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+
+          const barBg = document.createElement("div");
+          barBg.className = "stat-bar-bg";
+          const fill = document.createElement("div");
+          fill.className = "stat-bar-fill";
+          fill.style.background = ch.css;
+          fill.style.width = Math.round((chCounts[ch.id] / maxCh) * 100) + "%";
+          barBg.appendChild(fill);
+
+          const cnt = document.createElement("span");
+          cnt.className = "stat-count";
+          cnt.textContent = chCounts[ch.id];
+
+          row.appendChild(lbl);
+          row.appendChild(barBg);
+          row.appendChild(cnt);
+          row.addEventListener("click", () => {
+            filterKey = filterKey && filterKey.type === "ch" && filterKey.id === ch.id ? null : { type: "ch", id: ch.id };
+            refreshAllCells();
+            renderStats();
+          });
+          chapterStatsEl.appendChild(row);
+        });
+
+        const maxAct = Math.max(1, ...Object.values(actCounts));
+        activityStatsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "stat-row";
+          if (filterKey && filterKey.type === "act" && filterKey.id === act.id) row.classList.add("active");
+
+          const lbl = document.createElement("span");
+          lbl.textContent = act.sym + " " + act.label;
+
+          const barBg = document.createElement("div");
+          barBg.className = "stat-bar-bg";
+          const fill = document.createElement("div");
+          fill.className = "stat-bar-fill";
+          fill.style.background = act.id === "praise" ? "var(--sym-qt-solo)" : act.id === "med" ? "var(--sym-med)" : "var(--sym-copy-light)";
+          fill.style.width = Math.round((actCounts[act.id] / maxAct) * 100) + "%";
+          barBg.appendChild(fill);
+
+          const cnt = document.createElement("span");
+          cnt.className = "stat-count";
+          cnt.textContent = actCounts[act.id];
+
+          row.appendChild(lbl);
+          row.appendChild(barBg);
+          row.appendChild(cnt);
+          row.addEventListener("click", () => {
+            filterKey = filterKey && filterKey.type === "act" && filterKey.id === act.id ? null : { type: "act", id: act.id };
+            refreshAllCells();
+            renderStats();
+          });
+          activityStatsEl.appendChild(row);
+        });
+
+        memoListEl.textContent = "";
+        if (memos.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-msg";
+          empty.textContent = "날짜를 눌러 읽은 본문이나 짧은 메모를 남겨 보세요. 기록은 이 휴대폰 안에만 따로 저장돼요.";
+          memoListEl.appendChild(empty);
+        } else {
+          memos.slice(-8).reverse().forEach((item) => {
+            const box = document.createElement("div");
+            box.className = "memo-item";
+            const head = document.createElement("div");
+            head.className = "memo-head";
+            const dt = document.createElement("span");
+            dt.textContent = formatKoDate(item.dk);
+            const tags = [];
+            if (item.data.ch) {
+              const cObj = CHAPTERS.find((c) => c.id === item.data.ch);
+              if (cObj) tags.push(cObj.label);
+            }
+            if (item.data.praise) tags.push("찬양");
+            if (item.data.med) tags.push("묵상");
+            if (item.data.copy) tags.push("필사");
+            const tagEl = document.createElement("span");
+            tagEl.className = "memo-tags";
+            tagEl.textContent = tags.join(" · ");
+            head.appendChild(dt);
+            head.appendChild(tagEl);
+
+            const body = document.createElement("div");
+            body.className = "memo-body";
+            body.textContent = item.data.note;
+
+            box.appendChild(head);
+            box.appendChild(body);
+            box.addEventListener("click", () => openModal(item.dk));
+            memoListEl.appendChild(box);
+          });
+        }
+      }
+
+      function renderModalChips() {
+        modalChapterChipsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "modal-chip" + (draftCh === ch.id ? " selected" : "");
+          const sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.background = ch.css;
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+          btn.appendChild(sw);
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => {
+            draftCh = draftCh === ch.id ? "" : ch.id;
+            renderModalChips();
+          });
+          modalChapterChipsEl.appendChild(btn);
+        });
+
+        modalActivityChipsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "modal-chip" + (draftActs[act.id] ? " selected" : "");
+          btn.appendChild(makeLegendIcon(act.id));
+          const lbl = document.createElement("span");
+          lbl.textContent = act.label;
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => {
+            draftActs[act.id] = !draftActs[act.id];
+            renderModalChips();
+          });
+          modalActivityChipsEl.appendChild(btn);
+        });
+      }
+
+      function openModal(dk) {
+        activeDate = dk;
+        const data = getDayData(dk);
+        draftCh = data.ch;
+        draftActs = { praise: data.praise, med: data.med, copy: data.copy };
+        modalDateEl.textContent = YEAR + "년 " + formatKoDate(dk);
+        modalNoteInput.value = data.note;
+        renderModalChips();
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      }
+
+      function closeModal() {
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+        activeDate = null;
+      }
+
+      modalCloseBtn.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+      });
+
+      modalClearDayBtn.addEventListener("click", () => {
+        if (!activeDate) return;
+        setStorage("ch:" + activeDate, "");
+        setStorage("praise:" + activeDate, "");
+        setStorage("med:" + activeDate, "");
+        setStorage("copy:" + activeDate, "");
+        setStorage("note:" + activeDate, "");
+        refreshAllCells();
+        renderStats();
+        closeModal();
+      });
+
+      modalSaveBtn.addEventListener("click", () => {
+        if (!activeDate) return;
+        setStorage("ch:" + activeDate, draftCh);
+        setStorage("praise:" + activeDate, draftActs.praise ? "1" : "");
+        setStorage("med:" + activeDate, draftActs.med ? "1" : "");
+        setStorage("copy:" + activeDate, draftActs.copy ? "1" : "");
+        setStorage("note:" + activeDate, modalNoteInput.value.trim());
+        refreshAllCells();
+        renderStats();
+        closeModal();
+      });
+
+      renderLegend();
+      renderGrid();
+      renderStats();
+      updateModeUI();
+    })();
+  </script>
+</body>
+</html>
