@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 성경 읽기 트래커</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+     * Look exploration (3 distinct materials):
+     * 1. Stained-glass church window mosaic (deep jewel tones, dark lead mullions)
+     * 2. Warm brass bookmark & leather desk mat (espresso leather, gold foil rules)
+     * 3. Warm linen hardcover Bible journal with sage-to-forest watercolor grid:
+     *    soft cream-linen cover cradling 5mm dot-grid paper, crisp dark-olive ink lines,
+     *    5-step green chapter gradient + fine graphite/gold overlay marks for 묵상·QT·필사.
+     *
+     * Chosen: #3 — warm linen Bible journal, ground #E6DFCE (light) / #1B1F1A (dark),
+     * paper #FCF9F2 (light) / #252A24 (dark), ink #2B2822 / #ECE7DD, accent #2D5A3D / #78B48B.
+     */
+
+    :root {
+      --cover: #e6dfce;
+      --cover-deep: #d6ceba;
+      --paper: #fcf9f2;
+      --paper-dot: #d6cfc2;
+      --ink: #2b2822;
+      --ink-soft: #686156;
+      --line: #3d3930;
+      --line-soft: #cbc3b4;
+      --invalid-bg: #ebe6da;
+      --invalid-slash: #ccc4b5;
+      --sheet-bg: #fffdf8;
+      --accent: #2d5a3d;
+      --accent-ink: #ffffff;
+      --shadow: rgba(40, 36, 28, 0.14);
+      --backdrop: rgba(24, 24, 20, 0.44);
+      --ribbon: #8f3b3b;
+
+      /* 5-step pastel highlighter palette (matching 2027 Mood Tracker) */
+      --ch-1: #fde68a;
+      --ch-2: #a7f3d0;
+      --ch-3: #bfdbfe;
+      --ch-4: #ddd6fe;
+      --ch-5: #fecaca;
+
+      /* Symbol colors */
+      --sym-med: #1d3557;
+      --sym-qt: #facc15;
+      --sym-qt-solo: #d97706;
+      --sym-copy-light: #5c4328;
+      --sym-copy-dark: #fef3c7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --cover: #1b1f1a;
+        --cover-deep: #141813;
+        --paper: #252a24;
+        --paper-dot: #3a4238;
+        --ink: #ece7dd;
+        --ink-soft: #b1aa9e;
+        --line: #8d8a80;
+        --line-soft: #41483f;
+        --invalid-bg: #1c201b;
+        --invalid-slash: #343b33;
+        --sheet-bg: #2c322b;
+        --accent: #78b48b;
+        --accent-ink: #111813;
+        --shadow: rgba(0, 0, 0, 0.42);
+        --backdrop: rgba(0, 0, 0, 0.64);
+        --ribbon: #b55a5a;
+
+        --ch-1: #d9b84f;
+        --ch-2: #5fa987;
+        --ch-3: #6b99c9;
+        --ch-4: #8f82bf;
+        --ch-5: #c77b7b;
+
+        --sym-med: #1d3557;
+        --sym-qt: #fde047;
+        --sym-qt-solo: #facc15;
+        --sym-copy-light: #fde68a;
+        --sym-copy-dark: #102016;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--cover);
+      color: var(--ink);
+      font-family: "Gaegu", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 12px 10px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .journal-shell {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    @media (min-width: 820px) {
+      body {
+        padding: 24px 20px 40px;
+      }
+      .journal-shell {
+        grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.72fr);
+        align-items: start;
+        gap: 18px;
+      }
+    }
+
+    .sheet {
+      position: relative;
+      background-color: var(--paper);
+      border-radius: 16px;
+      padding: 18px 14px 16px;
+      box-shadow: 0 6px 22px var(--shadow);
+      border: 1px solid var(--cover-deep);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Bookmark ribbon accent at top-right */
+    .ribbon {
+      position: absolute;
+      top: 0;
+      right: 22px;
+      width: 18px;
+      height: 30px;
+      background: var(--ribbon);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      pointer-events: none;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-right: 26px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-family: "Gaegu", "Pretendard", sans-serif;
+      font-size: 28px;
+      line-height: 1.05;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .title-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .year-pill {
+      font-family: "Gaegu", "Pretendard", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(45, 90, 61, 0.08);
+      padding: 2px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .year-pill {
+        background: rgba(120, 180, 139, 0.14);
+      }
+    }
+
+    /* Mode bar */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .mode-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mode-clear {
+      appearance: none;
+      border: 1px solid var(--line-soft);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-clear:active {
+      transform: scale(0.96);
+    }
+
+    /* Grid wrapper */
+    .grid-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: 22px repeat(12, minmax(22px, 1fr));
+      gap: 2px;
+      min-width: 300px;
+    }
+
+    .grid-corner,
+    .month-hdr {
+      text-align: center;
+      font-family: "Gaegu", "Pretendard", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 2px 0 4px;
+      user-select: none;
+    }
+
+    .day-lbl {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      user-select: none;
+      height: 22px;
+    }
+
+    .day-cell {
+      position: relative;
+      appearance: none;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      background: transparent;
+      height: 22px;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .day-cell:active {
+      transform: scale(0.88);
+    }
+
+    .day-cell.invalid {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--invalid-bg),
+        var(--invalid-bg) 3px,
+        var(--invalid-slash) 3px,
+        var(--invalid-slash) 4px
+      );
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .day-cell.today {
+      outline: 2px solid var(--ribbon);
+      outline-offset: -1px;
+      z-index: 2;
+    }
+
+    /* Chapter fill colors */
+    .day-cell[data-ch="1"] { background: var(--ch-1); border-color: rgba(45,90,61,0.22); }
+    .day-cell[data-ch="2"] { background: var(--ch-2); border-color: rgba(45,90,61,0.28); }
+    .day-cell[data-ch="3-4"] { background: var(--ch-3); border-color: rgba(45,90,61,0.34); }
+    .day-cell[data-ch="5+"] { background: var(--ch-4); border-color: rgba(20,50,30,0.4); }
+    .day-cell[data-ch="10+"] { background: var(--ch-5); border-color: rgba(15,40,24,0.45); }
+
+    /* Concentric emblem overlay (guaranteed 1:1 perfect circle, never oval) */
+    .cell-emblem {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: block;
+    }
+
+    .cell-emblem .ring-copy {
+      fill: none;
+      stroke: var(--sym-copy-light);
+      stroke-width: 1.9;
+    }
+
+    .cell-emblem .dot-med {
+      fill: var(--sym-med);
+    }
+
+    .cell-emblem .star-praise {
+      fill: var(--sym-qt-solo);
+    }
+
+    /* Inside the navy dot, always show a bright yellow star for crisp night-sky contrast */
+    .cell-emblem.has-med .star-praise {
+      fill: #fde047;
+    }
+
+    /* Dimming when filtering */
+    .tracker-grid.filtering .day-cell:not(.invalid):not(.match) {
+      opacity: 0.2;
+    }
+
+    /* Legend & quick stamp chips */
+    .legend-block {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .legend-group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .legend-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line-soft);
+      background: var(--sheet-bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .legend-chip:active {
+      transform: scale(0.95);
+    }
+
+    .legend-chip.active {
+      border-color: var(--accent);
+      background: rgba(45, 90, 61, 0.1);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .legend-chip.active {
+        background: rgba(120, 180, 139, 0.18);
+      }
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .sym-preview {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--line-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--paper);
+    }
+
+    .sym-preview.copy-demo {
+      border: 1px solid var(--line-soft);
+      color: var(--sym-copy-light);
+    }
+
+    /* Side stats panel */
+    .panel {
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 16px 15px;
+      box-shadow: 0 6px 22px var(--shadow);
+      border: 1px solid var(--cover-deep);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-family: "Gaegu", "Pretendard", sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .kpi-box {
+      background: var(--sheet-bg);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 10px 11px;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .kpi-lbl {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-row {
+      appearance: none;
+      border: 1px solid transparent;
+      background: var(--sheet-bg);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: grid;
+      grid-template-columns: 76px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .stat-row.active {
+      border-color: var(--accent);
+    }
+
+    .stat-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(120, 120, 110, 0.14);
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .stat-count {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+    }
+
+    .memo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .memo-item {
+      background: var(--sheet-bg);
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .memo-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .memo-tags {
+      color: var(--accent);
+      font-size: 11.5px;
+    }
+
+    .memo-body {
+      color: var(--ink-soft);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .empty-msg {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    /* Bottom sheet modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 0;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--sheet-bg);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .modal {
+        border-radius: 18px;
+        padding: 20px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-date {
+      font-family: "Gaegu", "Pretendard", sans-serif;
+      font-size: 23px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .close-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 22px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .modal-section-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .modal-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .modal-chip {
+      appearance: none;
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--line-soft);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .modal-chip.selected {
+      border-color: var(--accent);
+      background: rgba(45, 90, 61, 0.12);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .note-input {
+      width: 100%;
+      border: 1.5px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--paper);
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+    }
+
+    .btn-ghost,
+    .btn-primary {
+      appearance: none;
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      border: 1.5px solid var(--line-soft);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="journal-shell">
+    <main class="sheet">
+      <div class="ribbon" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="title-wrap">
+          <h1>성경 읽기 트래커</h1>
+          <p class="title-sub">색으로 장수, 기호로 찬양·묵상·필사를 함께 체크해요</p>
+        </div>
+        <div class="year-pill">2027</div>
+      </div>
+
+      <div class="mode-bar">
+        <span class="mode-status" id="modeStatus">날짜를 누르면 상세 기록·메모를 열어요</span>
+        <button type="button" class="mode-clear" id="modeClearBtn" hidden>선택 해제</button>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="tracker-grid" id="trackerGrid" role="grid" aria-label="2027년 성경 읽기 달력"></div>
+      </div>
+
+      <div class="legend-block">
+        <div>
+          <div class="legend-group-title">읽은 장수 (누르면 빠른 칠하기 모드)</div>
+          <div class="chip-row" id="chapterChips"></div>
+        </div>
+        <div>
+          <div class="legend-group-title">함께 한 것 (누르면 날짜에 기호 켜기/끄기)</div>
+          <div class="chip-row" id="activityChips"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel">
+      <h2>2027 기록 요약</h2>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-val" id="kpiDays">0일</div>
+          <div class="kpi-lbl">말씀과 함께한 날</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val" id="kpiActivities">0회</div>
+          <div class="kpi-lbl">찬양·묵상·필사 합계</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">장수별 기록 (눌러서 날짜 강조)</div>
+        <div class="stat-list" id="chapterStats"></div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">찬양 · 묵상 · 필사 (눌러서 날짜 강조)</div>
+        <div class="stat-list" id="activityStats"></div>
+      </div>
+
+      <div>
+        <div class="legend-group-title">최근 말씀 메모</div>
+        <div class="memo-list" id="memoList">
+          <p class="empty-msg">날짜를 눌러 읽은 본문이나 짧은 메모를 남겨 보세요.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalDate">
+      <div class="modal-head">
+        <h3 class="modal-date" id="modalDate">1월 1일</h3>
+        <button type="button" class="close-btn" id="modalCloseBtn" aria-label="닫기">×</button>
+      </div>
+
+      <div>
+        <div class="modal-section-lbl">읽은 장수</div>
+        <div class="modal-chips" id="modalChapterChips"></div>
+      </div>
+
+      <div>
+        <div class="modal-section-lbl">함께 한 것 (중복 선택 가능)</div>
+        <div class="modal-chips" id="modalActivityChips"></div>
+      </div>
+
+      <div>
+        <label class="modal-section-lbl" for="modalNoteInput" style="display:block;">읽은 본문 / 한 줄 메모</label>
+        <textarea class="note-input" id="modalNoteInput" placeholder="예: 예레미야 12~16장, 오늘 와닿은 구절"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="modalClearDayBtn">이 날 지우기</button>
+        <button type="button" class="btn-primary" id="modalSaveBtn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const YEAR = 2027;
+      const MONTHS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+      const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+      const CHAPTERS = [
+        { id: "1", label: "1장", css: "var(--ch-1)" },
+        { id: "2", label: "2장", css: "var(--ch-2)" },
+        { id: "3-4", label: "3~4장", css: "var(--ch-3)" },
+        { id: "5+", label: "5장 이상", css: "var(--ch-4)" },
+        { id: "10+", label: "10장 이상", css: "var(--ch-5)" }
+      ];
+
+      const ACTIVITIES = [
+        { id: "praise", label: "찬양", sym: "★", keyPrefix: "praise:" },
+        { id: "med", label: "묵상", sym: "•", keyPrefix: "med:" },
+        { id: "copy", label: "필사", sym: "○", keyPrefix: "copy:" }
+      ];
+
+      const gridEl = document.getElementById("trackerGrid");
+      const chapterChipsEl = document.getElementById("chapterChips");
+      const activityChipsEl = document.getElementById("activityChips");
+      const chapterStatsEl = document.getElementById("chapterStats");
+      const activityStatsEl = document.getElementById("activityStats");
+      const memoListEl = document.getElementById("memoList");
+      const kpiDaysEl = document.getElementById("kpiDays");
+      const kpiActivitiesEl = document.getElementById("kpiActivities");
+      const modeStatusEl = document.getElementById("modeStatus");
+      const modeClearBtn = document.getElementById("modeClearBtn");
+
+      const backdrop = document.getElementById("modalBackdrop");
+      const modalDateEl = document.getElementById("modalDate");
+      const modalChapterChipsEl = document.getElementById("modalChapterChips");
+      const modalActivityChipsEl = document.getElementById("modalActivityChips");
+      const modalNoteInput = document.getElementById("modalNoteInput");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+      const modalClearDayBtn = document.getElementById("modalClearDayBtn");
+      const modalSaveBtn = document.getElementById("modalSaveBtn");
+
+      let paintMode = null; // { type: "ch" | "act", id: string }
+      let filterKey = null; // { type: "ch" | "act", id: string }
+      let activeDate = null;
+      let draftCh = "";
+      let draftActs = { praise: false, med: false, copy: false };
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : "" + n;
+      }
+
+      function dateKey(m, d) {
+        return YEAR + "-" + pad2(m + 1) + "-" + pad2(d);
+      }
+
+      function formatKoDate(dk) {
+        const parts = dk.split("-");
+        return parseInt(parts[1], 10) + "월 " + parseInt(parts[2], 10) + "일";
+      }
+
+      function getTodayKey() {
+        const now = new Date();
+        if (now.getFullYear() !== YEAR) return null;
+        return dateKey(now.getMonth(), now.getDate());
+      }
+
+      function getDayData(dk) {
+        return {
+          ch: localStorage.getItem("ch:" + dk) || "",
+          praise: localStorage.getItem("praise:" + dk) === "1",
+          med: localStorage.getItem("med:" + dk) === "1",
+          copy: localStorage.getItem("copy:" + dk) === "1",
+          note: localStorage.getItem("note:" + dk) || ""
+        };
+      }
+
+      function setStorage(key, val) {
+        if (val) {
+          localStorage.setItem(key, val);
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+
+      function updateModeUI() {
+        if (paintMode) {
+          const item =
+            paintMode.type === "ch"
+              ? CHAPTERS.find((c) => c.id === paintMode.id)
+              : ACTIVITIES.find((a) => a.id === paintMode.id);
+          modeStatusEl.textContent =
+            paintMode.type === "ch"
+              ? "빠른 칠하기: " + item.label + " (날짜를 콕 눌러 칠해요)"
+              : "빠른 표시: " + item.label + " (" + item.sym + " 켜기/끄기)";
+          modeClearBtn.hidden = false;
+        } else {
+          modeStatusEl.textContent = "날짜를 누르면 상세 기록·메모를 열어요";
+          modeClearBtn.hidden = true;
+        }
+
+        document.querySelectorAll(".legend-chip").forEach((btn) => {
+          const isActive =
+            paintMode &&
+            btn.dataset.type === paintMode.type &&
+            btn.dataset.id === paintMode.id;
+          btn.classList.toggle("active", Boolean(isActive));
+        });
+      }
+
+      function togglePaintMode(type, id) {
+        if (paintMode && paintMode.type === type && paintMode.id === id) {
+          paintMode = null;
+        } else {
+          paintMode = { type, id };
+        }
+        updateModeUI();
+      }
+
+      modeClearBtn.addEventListener("click", () => {
+        paintMode = null;
+        updateModeUI();
+      });
+
+      function renderLegend() {
+        chapterChipsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "legend-chip";
+          btn.dataset.type = "ch";
+          btn.dataset.id = ch.id;
+
+          const sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.background = ch.css;
+
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+
+          btn.appendChild(sw);
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => togglePaintMode("ch", ch.id));
+          chapterChipsEl.appendChild(btn);
+        });
+
+        activityChipsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "legend-chip";
+          btn.dataset.type = "act";
+          btn.dataset.id = act.id;
+
+          const prev = document.createElement("span");
+          prev.className = "sym-preview" + (act.id === "copy" ? " copy-demo" : "");
+          if (act.id === "praise") {
+            prev.textContent = "★";
+            prev.style.color = "var(--sym-qt-solo)";
+          } else if (act.id === "med") {
+            prev.textContent = "●";
+            prev.style.color = "var(--sym-med)";
+          } else if (act.id === "copy") {
+            prev.textContent = "○";
+          }
+
+          const lbl = document.createElement("span");
+          lbl.textContent = act.label;
+
+          btn.appendChild(prev);
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => togglePaintMode("act", act.id));
+          activityChipsEl.appendChild(btn);
+        });
+      }
+
+      function applyCellVisual(btn, data) {
+        if (data.ch) {
+          btn.dataset.ch = data.ch;
+        } else {
+          delete btn.dataset.ch;
+        }
+        const oldEmblem = btn.querySelector(".cell-emblem");
+        if (oldEmblem) oldEmblem.remove();
+
+        if (data.copy || data.med || data.praise) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("class", "cell-emblem" + (data.med ? " has-med" : ""));
+          svg.setAttribute("aria-hidden", "true");
+
+          if (data.copy) {
+            const ring = document.createElementNS(ns, "circle");
+            ring.setAttribute("cx", "12");
+            ring.setAttribute("cy", "12");
+            ring.setAttribute("r", "10.2");
+            ring.setAttribute("class", "ring-copy");
+            svg.appendChild(ring);
+          }
+
+          if (data.med) {
+            const dot = document.createElementNS(ns, "circle");
+            dot.setAttribute("cx", "12");
+            dot.setAttribute("cy", "12");
+            dot.setAttribute("r", "7.3");
+            dot.setAttribute("class", "dot-med");
+            svg.appendChild(dot);
+          }
+
+          if (data.praise) {
+            const star = document.createElementNS(ns, "polygon");
+            // Crisp, slightly larger 5-point star centered at (12, 12)
+            star.setAttribute(
+              "points",
+              "12,6.4 13.7,9.8 17.4,10.3 14.7,12.9 15.3,16.6 12,14.8 8.7,16.6 9.3,12.9 6.6,10.3 10.3,9.8"
+            );
+            star.setAttribute("class", "star-praise");
+            svg.appendChild(star);
+          }
+
+          btn.appendChild(svg);
+        }
+
+        const match =
+          !filterKey ||
+          (filterKey.type === "ch" && data.ch === filterKey.id) ||
+          (filterKey.type === "act" && data[filterKey.id]);
+        btn.classList.toggle("match", match);
+
+        const parts = [formatKoDate(btn.dataset.dk)];
+        if (data.ch) {
+          const cObj = CHAPTERS.find((c) => c.id === data.ch);
+          if (cObj) parts.push(cObj.label);
+        }
+        if (data.praise) parts.push("찬양");
+        if (data.med) parts.push("묵상");
+        if (data.copy) parts.push("필사");
+        btn.setAttribute("aria-label", parts.join(" · "));
+      }
+
+      function renderGrid() {
+        gridEl.textContent = "";
+        gridEl.classList.toggle("filtering", Boolean(filterKey));
+        const todayKey = getTodayKey();
+
+        const corner = document.createElement("div");
+        corner.className = "grid-corner";
+        gridEl.appendChild(corner);
+
+        MONTHS.forEach((m) => {
+          const hdr = document.createElement("div");
+          hdr.className = "month-hdr";
+          hdr.textContent = m;
+          gridEl.appendChild(hdr);
+        });
+
+        for (let d = 1; d <= 31; d++) {
+          const dayLbl = document.createElement("div");
+          dayLbl.className = "day-lbl";
+          dayLbl.textContent = d;
+          gridEl.appendChild(dayLbl);
+
+          for (let m = 0; m < 12; m++) {
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "day-cell";
+
+            if (d > MONTH_DAYS[m]) {
+              cell.classList.add("invalid");
+              cell.disabled = true;
+              cell.setAttribute("aria-hidden", "true");
+            } else {
+              const dk = dateKey(m, d);
+              cell.dataset.dk = dk;
+              if (dk === todayKey) cell.classList.add("today");
+              applyCellVisual(cell, getDayData(dk));
+              cell.addEventListener("click", () => handleCellTap(dk, cell));
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+      }
+
+      function handleCellTap(dk, cellEl) {
+        if (paintMode) {
+          const data = getDayData(dk);
+          if (paintMode.type === "ch") {
+            const next = data.ch === paintMode.id ? "" : paintMode.id;
+            setStorage("ch:" + dk, next);
+          } else {
+            const next = data[paintMode.id] ? "" : "1";
+            setStorage(paintMode.id + ":" + dk, next);
+          }
+          applyCellVisual(cellEl, getDayData(dk));
+          renderStats();
+          return;
+        }
+        openModal(dk);
+      }
+
+      function refreshAllCells() {
+        gridEl.classList.toggle("filtering", Boolean(filterKey));
+        document.querySelectorAll(".day-cell[data-dk]").forEach((cell) => {
+          applyCellVisual(cell, getDayData(cell.dataset.dk));
+        });
+      }
+
+      function renderStats() {
+        let totalDays = 0;
+        let totalActs = 0;
+        const chCounts = {};
+        CHAPTERS.forEach((c) => (chCounts[c.id] = 0));
+        const actCounts = { praise: 0, med: 0, copy: 0 };
+        const memos = [];
+
+        for (let m = 0; m < 12; m++) {
+          for (let d = 1; d <= MONTH_DAYS[m]; d++) {
+            const dk = dateKey(m, d);
+            const data = getDayData(dk);
+            const hasAny = Boolean(data.ch || data.praise || data.med || data.copy);
+            if (hasAny) totalDays++;
+            if (data.ch && chCounts[data.ch] !== undefined) chCounts[data.ch]++;
+            if (data.praise) { actCounts.praise++; totalActs++; }
+            if (data.med) { actCounts.med++; totalActs++; }
+            if (data.copy) { actCounts.copy++; totalActs++; }
+            if (data.note) memos.push({ dk, data });
+          }
+        }
+
+        kpiDaysEl.textContent = totalDays + "일";
+        kpiActivitiesEl.textContent = totalActs + "회";
+
+        const maxCh = Math.max(1, ...Object.values(chCounts));
+        chapterStatsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "stat-row";
+          if (filterKey && filterKey.type === "ch" && filterKey.id === ch.id) {
+            row.classList.add("active");
+          }
+
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+
+          const barBg = document.createElement("div");
+          barBg.className = "stat-bar-bg";
+          const fill = document.createElement("div");
+          fill.className = "stat-bar-fill";
+          fill.style.background = ch.css;
+          fill.style.width = Math.round((chCounts[ch.id] / maxCh) * 100) + "%";
+          barBg.appendChild(fill);
+
+          const cnt = document.createElement("span");
+          cnt.className = "stat-count";
+          cnt.textContent = chCounts[ch.id];
+
+          row.appendChild(lbl);
+          row.appendChild(barBg);
+          row.appendChild(cnt);
+          row.addEventListener("click", () => {
+            if (filterKey && filterKey.type === "ch" && filterKey.id === ch.id) {
+              filterKey = null;
+            } else {
+              filterKey = { type: "ch", id: ch.id };
+            }
+            refreshAllCells();
+            renderStats();
+          });
+          chapterStatsEl.appendChild(row);
+        });
+
+        const maxAct = Math.max(1, ...Object.values(actCounts));
+        activityStatsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "stat-row";
+          if (filterKey && filterKey.type === "act" && filterKey.id === act.id) {
+            row.classList.add("active");
+          }
+
+          const lbl = document.createElement("span");
+          lbl.textContent = act.sym + " " + act.label;
+
+          const barBg = document.createElement("div");
+          barBg.className = "stat-bar-bg";
+          const fill = document.createElement("div");
+          fill.className = "stat-bar-fill";
+          fill.style.background =
+            act.id === "praise" ? "var(--sym-qt-light)" : "var(--accent)";
+          fill.style.width = Math.round((actCounts[act.id] / maxAct) * 100) + "%";
+          barBg.appendChild(fill);
+
+          const cnt = document.createElement("span");
+          cnt.className = "stat-count";
+          cnt.textContent = actCounts[act.id];
+
+          row.appendChild(lbl);
+          row.appendChild(barBg);
+          row.appendChild(cnt);
+          row.addEventListener("click", () => {
+            if (filterKey && filterKey.type === "act" && filterKey.id === act.id) {
+              filterKey = null;
+            } else {
+              filterKey = { type: "act", id: act.id };
+            }
+            refreshAllCells();
+            renderStats();
+          });
+          activityStatsEl.appendChild(row);
+        });
+
+        memoListEl.textContent = "";
+        if (memos.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-msg";
+          empty.textContent = "날짜를 눌러 읽은 본문이나 짧은 메모를 남겨 보세요.";
+          memoListEl.appendChild(empty);
+        } else {
+          memos.slice(-8).reverse().forEach((item) => {
+            const box = document.createElement("div");
+            box.className = "memo-item";
+            const head = document.createElement("div");
+            head.className = "memo-head";
+            const dt = document.createElement("span");
+            dt.textContent = formatKoDate(item.dk);
+            const tags = [];
+            if (item.data.ch) {
+              const cObj = CHAPTERS.find((c) => c.id === item.data.ch);
+              if (cObj) tags.push(cObj.label);
+            }
+            if (item.data.praise) tags.push("찬양");
+            if (item.data.med) tags.push("묵상");
+            if (item.data.copy) tags.push("필사");
+            const tagEl = document.createElement("span");
+            tagEl.className = "memo-tags";
+            tagEl.textContent = tags.join(" · ");
+            head.appendChild(dt);
+            head.appendChild(tagEl);
+
+            const body = document.createElement("div");
+            body.className = "memo-body";
+            body.textContent = item.data.note;
+
+            box.appendChild(head);
+            box.appendChild(body);
+            box.addEventListener("click", () => openModal(item.dk));
+            memoListEl.appendChild(box);
+          });
+        }
+      }
+
+      function renderModalChips() {
+        modalChapterChipsEl.textContent = "";
+        CHAPTERS.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "modal-chip" + (draftCh === ch.id ? " selected" : "");
+
+          const sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.background = ch.css;
+          const lbl = document.createElement("span");
+          lbl.textContent = ch.label;
+
+          btn.appendChild(sw);
+          btn.appendChild(lbl);
+          btn.addEventListener("click", () => {
+            draftCh = draftCh === ch.id ? "" : ch.id;
+            renderModalChips();
+          });
+          modalChapterChipsEl.appendChild(btn);
+        });
+
+        modalActivityChipsEl.textContent = "";
+        ACTIVITIES.forEach((act) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "modal-chip" + (draftActs[act.id] ? " selected" : "");
+          btn.textContent = act.sym + " " + act.label;
+          btn.addEventListener("click", () => {
+            draftActs[act.id] = !draftActs[act.id];
+            renderModalChips();
+          });
+          modalActivityChipsEl.appendChild(btn);
+        });
+      }
+
+      function openModal(dk) {
+        activeDate = dk;
+        const data = getDayData(dk);
+        draftCh = data.ch;
+        draftActs = { praise: data.praise, med: data.med, copy: data.copy };
+        modalDateEl.textContent = YEAR + "년 " + formatKoDate(dk);
+        modalNoteInput.value = data.note;
+        renderModalChips();
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      }
+
+      function closeModal() {
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+        activeDate = null;
+      }
+
+      modalCloseBtn.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+      });
+
+      modalClearDayBtn.addEventListener("click", () => {
+        if (!activeDate) return;
+        setStorage("ch:" + activeDate, "");
+        setStorage("praise:" + activeDate, "");
+        setStorage("med:" + activeDate, "");
+        setStorage("copy:" + activeDate, "");
+        setStorage("note:" + activeDate, "");
+        refreshAllCells();
+        renderStats();
+        closeModal();
+      });
+
+      modalSaveBtn.addEventListener("click", () => {
+        if (!activeDate) return;
+        setStorage("ch:" + activeDate, draftCh);
+        setStorage("praise:" + activeDate, draftActs.praise ? "1" : "");
+        setStorage("med:" + activeDate, draftActs.med ? "1" : "");
+        setStorage("copy:" + activeDate, draftActs.copy ? "1" : "");
+        setStorage("note:" + activeDate, modalNoteInput.value.trim());
+        refreshAllCells();
+        renderStats();
+        closeModal();
+      });
+
+      renderLegend();
+      renderGrid();
+      renderStats();
+      updateModeUI();
+    })();
+  </script>
+</body>
+</html>
