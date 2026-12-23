@@ -38,12 +38,12 @@
       --backdrop: rgba(24, 24, 20, 0.44);
       --ribbon: #8f3b3b;
 
-      /* 5-step chapter count green gradient (light mode) */
-      --ch-1: #e4f2e6;
-      --ch-2: #bde0c2;
-      --ch-3: #7fbd8e;
-      --ch-4: #3e8355;
-      --ch-5: #1f4f32;
+      /* 5-step pastel highlighter palette (matching 2027 Mood Tracker) */
+      --ch-1: #fde68a;
+      --ch-2: #a7f3d0;
+      --ch-3: #bfdbfe;
+      --ch-4: #ddd6fe;
+      --ch-5: #fecaca;
 
       /* Symbol colors */
       --sym-med: #1d3557;
@@ -72,11 +72,11 @@
         --backdrop: rgba(0, 0, 0, 0.64);
         --ribbon: #b55a5a;
 
-        --ch-1: #2f4635;
-        --ch-2: #3d6347;
-        --ch-3: #4f855e;
-        --ch-4: #6ba87c;
-        --ch-5: #9fd1ad;
+        --ch-1: #d9b84f;
+        --ch-2: #5fa987;
+        --ch-3: #6b99c9;
+        --ch-4: #8f82bf;
+        --ch-5: #c77b7b;
 
         --sym-med: #1d3557;
         --sym-qt: #fde047;
@@ -327,10 +327,6 @@
       stroke: var(--sym-copy-light);
       stroke-width: 1.9;
     }
-    .day-cell[data-ch="5+"] .cell-emblem .ring-copy,
-    .day-cell[data-ch="10+"] .cell-emblem .ring-copy {
-      stroke: var(--sym-copy-dark);
-    }
 
     .cell-emblem .dot-med {
       fill: var(--sym-med);
@@ -338,10 +334,6 @@
 
     .cell-emblem .star-praise {
       fill: var(--sym-qt-solo);
-    }
-    .day-cell[data-ch="5+"] .cell-emblem .star-praise,
-    .day-cell[data-ch="10+"] .cell-emblem .star-praise {
-      fill: var(--sym-qt);
     }
 
     /* Inside the navy dot, always show a bright yellow star for crisp night-sky contrast */
